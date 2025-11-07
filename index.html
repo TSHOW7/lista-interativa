@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Lista Interativa</title>
+  <style>
+    body {
+      background-color: #1c0f76;
+      color: #f4f2f2;
+      font-family: Arial, sans-serif;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      height: 100vh;
+      margin: 0;
+    }
+
+    .container {
+      background-color: #0f0f0f;
+      padding: 25px;
+      border-radius: 10px;
+      width: 500px;
+      box-shadow: 0 0 10px rgba(0,0,0,0.5);
+    }
+
+    h1 {
+      text-align: center;
+      margin-bottom: 10px;
+    }
+
+    p {
+      font-size: 0.9em;
+      color: #ccc;
+      text-align: center;
+      margin-bottom: 15px;
+    }
+
+    input[type="text"], input[type="file"] {
+      width: calc(50% - 5px);
+      padding: 8px;
+      margin-bottom: 10px;
+      border-radius: 5px;
+      border: none;
+      background-color: #3a3a3a;
+      color: white;
+    }
+
+    button {
+      padding: 8px 12px;
+      border: none;
+      border-radius: 5px;
+      cursor: pointer;
+      color: white;
+    }
+
+    #addBtn {
+      background-color: #4444ff;
+    }
+
+    #clearBtn {
+      background-color: #ff4444;
+      margin-left: 10px;
+    }
+
+    #addBtn:disabled {
+      background-color: gray;
+      cursor: not-allowed;
+    }
+
+    #message {
+      background-color: #a6f3a6;
+      color: #0a0;
+      text-align: center;
+      padding: 8px;
+      border-radius: 5px;
+      margin: 10px 0;
+      display: none;
+    }
+
+    ul {
+      list-style: none;
+      padding: 0;
+      margin: 0;
+    }
+
+    li {
+      background-color: #3a3a3a;
+      margin: 8px 0;
+      padding: 10px;
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      cursor: grab;
+    }
+
+    li img {
+      width: 40px;
+      height: 40px;
+      object-fit: cover;
+      border-radius: 5px;
+      margin-right: 10px;
+    }
+
+    .info {
+      flex-grow: 1;
+    }
+
+    .buttons {
+      display: flex;
+      gap: 5px;
+    }
+
+    .buttons button {
+      background-color: #555;
+      transition: background-color 0.3s;
+    }
+
+    .buttons button:hover {
+      background-color: #777;
+    }
+
+    .id-text {
+      font-size: 0.8em;
+      color: #aaa;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>Lista Interativa</h1>
+    <p>Insira um texto (mínimo 1 caracteres). Opcional: adicione um PNG para acompanhar o item.</p>
+    <div>
+      <input type="text" id="itemInput" placeholder="Digite o item (mín 1 caracteres)">
+      <input type="file" id="fileInput" accept="image/png">
+      <button id="addBtn" disabled>Adicionar</button>
+      <button id="clearBtn">Excluir Tudo</button>
+    </div>
+
+    <div id="message">Item adicionado com sucesso!</div>
+    <p style="font-size: 0.85em; color:#999;">Você pode arrastar e soltar os itens para mudar a ordem; ou usar os botões ▲▼.</p>
+    <ul id="list"></ul>
+  </div>
+
+  <script>
+    const itemInput = document.getElementById('itemInput');
+    const addBtn = document.getElementById('addBtn');
+    const fileInput = document.getElementById('fileInput');
+    const list = document.getElementById('list');
+    const message = document.getElementById('message');
+    const clearBtn = document.getElementById('clearBtn');
+
+    let items = [];
+
+    itemInput.addEventListener('input', () => {
+      addBtn.disabled = itemInput.value.trim().length < 1;
+    });
+
+    function showMessage(text) {
+      message.textContent = text;
+      message.style.display = 'block';
+      setTimeout(() => message.style.display = 'none', 2000);
+    }
+
+    function createID() {
+      return Math.random().toString(36).substring(2, 8);
+    }
+
+    addBtn.addEventListener('click', () => {
+      const text = itemInput.value.trim();
+      if (!text) return;
+
+      const id = createID();
+      const position = items.length + 1;
+      const file = fileInput.files[0];
+
+      let imgSrc = '';
+      if (file) {
+        const reader = new FileReader();
+        reader.onload = e => {
+          imgSrc = e.target.result;
+          addItem(text, id, position, imgSrc);
+        };
+        reader.readAsDataURL(file);
+      } else {
+        addItem(text, id, position, imgSrc);
+      }
+
+      itemInput.value = '';
+      fileInput.value = '';
+      addBtn.disabled = true;
+      showMessage('Item adicionado com sucesso!');
+    });
+
+    function addItem(text, id, position, imgSrc) {
+      const li = document.createElement('li');
+      li.draggable = true;
+
+      const img = document.createElement('img');
+      img.src = imgSrc || 'https://via.placeholder.com/40';
+      li.appendChild(img);
+
+      const info = document.createElement('div');
+      info.className = 'info';
+      info.innerHTML = `<strong>${text}</strong><div class='id-text'>ID: ${id} • posição: ${position}</div>`;
+      li.appendChild(info);
+
+      const buttons = document.createElement('div');
+      buttons.className = 'buttons';
+      buttons.innerHTML = `
+        <button onclick="editItem(this)">Editar</button>
+        <button onclick="deleteItem(this)">Apagar</button>
+        <button onclick="moveUp(this)">▲</button>
+        <button onclick="moveDown(this)">▼</button>
+      `;
+      li.appendChild(buttons);
+
+      list.appendChild(li);
+      items.push({ text, id, position, li });
+      enableDragAndDrop();
+    }
+
+    function editItem(btn) {
+      const li = btn.closest('li');
+      const textElement = li.querySelector('strong');
+      const newText = prompt('Editar item:', textElement.textContent);
+      if (newText) textElement.textContent = newText;
+    }
+
+    function deleteItem(btn) {
+      const li = btn.closest('li');
+      list.removeChild(li);
+      showMessage('Item removido!');
+    }
+
+    function moveUp(btn) {
+      const li = btn.closest('li');
+      if (li.previousElementSibling)
+        list.insertBefore(li, li.previousElementSibling);
+    }
+
+    function moveDown(btn) {
+      const li = btn.closest('li');
+      if (li.nextElementSibling)
+        list.insertBefore(li.nextElementSibling, li);
+    }
+
+    clearBtn.addEventListener('click', () => {
+      list.innerHTML = '';
+      items = [];
+      showMessage('Todos os itens foram excluídos!');
+    });
+
+    function enableDragAndDrop() {
+      const listItems = list.querySelectorAll('li');
+      listItems.forEach(li => {
+        li.addEventListener('dragstart', e => {
+          e.dataTransfer.setData('text/plain', li.outerHTML);
+          li.classList.add('dragging');
+        });
+
+        li.addEventListener('dragover', e => e.preventDefault());
+
+        li.addEventListener('drop', e => {
+          e.preventDefault();
+          const dragging = document.querySelector('.dragging');
+          dragging.classList.remove('dragging');
+          const dropTarget = e.target.closest('li');
+          if (dropTarget && dragging !== dropTarget) {
+            list.insertBefore(dragging, dropTarget.nextSibling);
+          }
+        });
+
+        li.addEventListener('dragend', () => li.classList.remove('dragging'));
+      });
+    }
+  </script>
+</body>
+</html>
